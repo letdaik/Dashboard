@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zentrix — Controle Financeiro</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --border: #222222;
+    --accent: #00ff87;
+    --accent2: #ff6b35;
+    --accent3: #4d9fff;
+    --text: #f0f0f0;
+    --muted: #666;
+    --danger: #ff4d4d;
+    --meta-monthly: 20000;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 16px;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  .logo span { color: var(--accent); }
+
+  .date-display {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  /* MÊS SELECTOR */
+  .month-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+  }
+
+  .month-btn {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 20px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: background 0.2s;
+  }
+  .month-btn:hover { background: var(--surface2); }
+
+  .month-label {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  /* PROGRESS META */
+  .meta-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .meta-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+  }
+
+  .meta-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .meta-values {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 14px;
+  }
+
+  .meta-atual {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    letter-spacing: -1px;
+  }
+
+  .meta-objetivo {
+    font-size: 13px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    text-align: right;
+  }
+
+  .meta-objetivo strong {
+    display: block;
+    font-size: 16px;
+    color: var(--text);
+  }
+
+  .progress-bar {
+    background: var(--border);
+    border-radius: 100px;
+    height: 8px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 100px;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    transition: width 0.6s cubic-bezier(.4,0,.2,1);
+    min-width: 2px;
+  }
+
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+  }
+
+  /* CARDS GRID */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+  }
+
+  .stat-card.full { grid-column: span 2; }
+
+  .stat-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .stat-value {
+    font-size: 22px;
+    font-weight: 800;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: -0.5px;
+  }
+
+  .stat-value.green { color: var(--accent); }
+  .stat-value.orange { color: var(--accent2); }
+  .stat-value.blue { color: var(--accent3); }
+  .stat-value.red { color: var(--danger); }
+
+  .stat-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* LANÇAMENTO */
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    margin-top: 24px;
+  }
+
+  .form-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .form-group.full { grid-column: span 2; }
+
+  label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  input, select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--accent);
+  }
+
+  select option { background: var(--surface2); }
+
+  .btn {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: all 0.2s;
+    margin-top: 4px;
+  }
+
+  .btn-entrada {
+    background: var(--accent);
+    color: #000;
+  }
+
+  .btn-entrada:hover { opacity: 0.85; transform: translateY(-1px); }
+
+  .btn-saida {
+    background: var(--accent2);
+    color: #fff;
+    margin-top: 8px;
+  }
+
+  .btn-saida:hover { opacity: 0.85; transform: translateY(-1px); }
+
+  /* HISTÓRICO */
+  .historico-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .historico-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .historico-info { flex: 1; }
+  .historico-desc { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+  .historico-meta { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  .historico-valor {
+    font-family: 'DM Mono', monospace;
+    font-size: 16px;
+    font-weight: 700;
+    margin-left: 12px;
+  }
+
+  .historico-valor.entrada { color: var(--accent); }
+  .historico-valor.saida { color: var(--danger); }
+
+  .btn-del {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 16px;
+    padding: 4px 6px;
+    margin-left: 8px;
+    border-radius: 6px;
+    transition: all 0.2s;
+  }
+  .btn-del:hover { color: var(--danger); background: rgba(255,77,77,0.1); }
+
+  .empty-state {
+    text-align: center;
+    padding: 32px;
+    color: var(--muted);
+    font-size: 13px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* META DIÁRIA */
+  .alert-card {
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 16px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .alert-card.ok { background: rgba(0,255,135,0.08); border: 1px solid rgba(0,255,135,0.2); }
+  .alert-card.warn { background: rgba(255,107,53,0.08); border: 1px solid rgba(255,107,53,0.2); }
+  .alert-card.bad { background: rgba(255,77,77,0.08); border: 1px solid rgba(255,77,77,0.2); }
+
+  .alert-icon { font-size: 24px; }
+  .alert-text { font-size: 12px; line-height: 1.5; }
+  .alert-text strong { display: block; font-size: 14px; margin-bottom: 2px; }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 9px;
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: none;
+    color: var(--muted);
+    letter-spacing: 0.3px;
+  }
+
+  .tab.active {
+    background: var(--surface2);
+    color: var(--text);
+  }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* RESUMO MENSAL */
+  .resumo-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .resumo-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    text-align: center;
+  }
+
+  .resumo-item .r-label { font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+  .resumo-item .r-val { font-size: 18px; font-weight: 800; font-family: 'DM Mono', monospace; }
+
+  /* DIAS DA SEMANA */
+  .week-strip {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    margin-bottom: 16px;
+  }
+
+  .day-dot {
+    aspect-ratio: 1;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: 700;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    cursor: default;
+    transition: all 0.2s;
+  }
+
+  .day-dot .d-name { font-size: 8px; color: var(--muted); margin-bottom: 2px; }
+  .day-dot .d-val { font-size: 9px; font-family: 'DM Mono', monospace; }
+  .day-dot.has-data { border-color: var(--accent); }
+  .day-dot.today { background: var(--surface2); border-color: var(--accent3); }
+
+  .tipo-badge {
+    display: inline-block;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 100px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+
+  .badge-manutencao { background: rgba(0,255,135,0.15); color: var(--accent); }
+  .badge-acessorio { background: rgba(77,159,255,0.15); color: var(--accent3); }
+  .badge-saida { background: rgba(255,77,77,0.15); color: var(--danger); }
+  .badge-outro { background: rgba(255,107,53,0.15); color: var(--accent2); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">ZEN<span>TRIX</span></div>
+  <div class="date-display" id="dateDisplay"></div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('dashboard')">Dashboard</button>
+  <button class="tab" onclick="switchTab('lancar')">Lançar</button>
+  <button class="tab" onclick="switchTab('historico')">Histórico</button>
+</div>
+
+<!-- DASHBOARD TAB -->
+<div class="tab-content active" id="tab-dashboard">
+
+  <div class="month-nav">
+    <button class="month-btn" onclick="changeMonth(-1)">‹</button>
+    <span class="month-label" id="monthLabel"></span>
+    <button class="month-btn" onclick="changeMonth(1)">›</button>
+  </div>
+
+  <div class="meta-card">
+    <div class="meta-label">Faturamento do Mês</div>
+    <div class="meta-values">
+      <div class="meta-atual" id="fatAtual">R$ 0</div>
+      <div class="meta-objetivo">
+        Meta mensal
+        <strong>R$ 20.000</strong>
+      </div>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    </div>
+    <div class="progress-info">
+      <span id="progressPct">0% da meta</span>
+      <span id="progressFalta">Falta R$ 20.000</span>
+    </div>
+  </div>
+
+  <div id="alertCard"></div>
+
+  <div class="cards-grid">
+    <div class="stat-card">
+      <div class="stat-label">Lucro Bruto</div>
+      <div class="stat-value green" id="lucroBruto">R$ 0</div>
+      <div class="stat-sub">52% do fat.</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Lucro Líquido</div>
+      <div class="stat-value" id="lucroLiq">R$ 0</div>
+      <div class="stat-sub">após fixos</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Meta Diária</div>
+      <div class="stat-value blue">R$ 770</div>
+      <div class="stat-sub">26 dias úteis</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Hoje</div>
+      <div class="stat-value orange" id="fatHoje">R$ 0</div>
+      <div class="stat-sub" id="hojeStatus">—</div>
+    </div>
+    <div class="stat-card full">
+      <div class="stat-label">Serviços necessários/dia para a meta</div>
+      <div style="display:flex; gap:16px; margin-top:6px;">
+        <div>
+          <div class="stat-sub">Tela + combo</div>
+          <div class="stat-value green" style="font-size:28px">3</div>
+        </div>
+        <div style="color:var(--border); font-size:24px; align-self:center">|</div>
+        <div>
+          <div class="stat-sub">Ticket médio alvo</div>
+          <div class="stat-value blue" style="font-size:28px">R$260</div>
+        </div>
+        <div style="color:var(--border); font-size:24px; align-self:center">|</div>
+        <div>
+          <div class="stat-sub">Lucro mensal</div>
+          <div class="stat-value orange" style="font-size:28px">R$8,9k</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">Semana Atual</div>
+  <div class="week-strip" id="weekStrip"></div>
+
+  <div class="section-title">Resumo do Mês</div>
+  <div class="resumo-grid">
+    <div class="resumo-item">
+      <div class="r-label">Entradas</div>
+      <div class="r-val" style="color:var(--accent)" id="totalEntradas">R$ 0</div>
+    </div>
+    <div class="resumo-item">
+      <div class="r-label">Saídas (peças)</div>
+      <div class="r-val" style="color:var(--danger)" id="totalSaidas">R$ 0</div>
+    </div>
+    <div class="resumo-item">
+      <div class="r-label">Serviços</div>
+      <div class="r-val" style="color:var(--accent3)" id="totalServicos">0</div>
+    </div>
+    <div class="resumo-item">
+      <div class="r-label">Ticket Médio</div>
+      <div class="r-val" style="color:var(--accent2)" id="ticketMedio">R$ 0</div>
+    </div>
+  </div>
+</div>
+
+<!-- LANÇAR TAB -->
+<div class="tab-content" id="tab-lancar">
+
+  <div class="form-card">
+    <div class="section-title" style="margin-top:0">Nova Entrada</div>
+    <div class="form-row">
+      <div class="form-group full">
+        <label>Tipo de Serviço</label>
+        <select id="tipoEntrada">
+          <option value="manutencao">🔧 Manutenção (tela, bateria...)</option>
+          <option value="acessorio">📦 Venda de acessório</option>
+          <option value="outro">💰 Outro</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label>Descrição</label>
+        <input type="text" id="descEntrada" placeholder="Ex: Troca tela iPhone 11">
+      </div>
+      <div class="form-group">
+        <label>Valor (R$)</label>
+        <input type="number" id="valorEntrada" placeholder="0,00" min="0" step="0.01">
+      </div>
+      <div class="form-group">
+        <label>Data</label>
+        <input type="date" id="dataEntrada">
+      </div>
+    </div>
+    <button class="btn btn-entrada" onclick="addEntrada()">+ Registrar Entrada</button>
+  </div>
+
+  <div class="form-card">
+    <div class="section-title" style="margin-top:0">Nova Saída</div>
+    <div class="form-row">
+      <div class="form-group full">
+        <label>Descrição</label>
+        <input type="text" id="descSaida" placeholder="Ex: Tela iPhone 11 — R$ 120">
+      </div>
+      <div class="form-group">
+        <label>Valor (R$)</label>
+        <input type="number" id="valorSaida" placeholder="0,00" min="0" step="0.01">
+      </div>
+      <div class="form-group">
+        <label>Data</label>
+        <input type="date" id="dataSaida">
+      </div>
+    </div>
+    <button class="btn btn-saida" onclick="addSaida()">− Registrar Saída</button>
+  </div>
+
+</div>
+
+<!-- HISTÓRICO TAB -->
+<div class="tab-content" id="tab-historico">
+  <div class="month-nav">
+    <button class="month-btn" onclick="changeMonth(-1)">‹</button>
+    <span class="month-label" id="monthLabelH"></span>
+    <button class="month-btn" onclick="changeMonth(1)">›</button>
+  </div>
+  <div class="historico-list" id="historicoList"></div>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────
+const CUSTO_FIXO = 1500;
+const MARGEM = 0.52;
+const META = 20000;
+
+let currentYear, currentMonth;
+let lancamentos = [];
+
+// ─── INIT ────────────────────────────────────────────────
+function init() {
+  const now = new Date();
+  currentYear = now.getFullYear();
+  currentMonth = now.getMonth();
+
+  // Set today's date as default
+  const todayStr = now.toISOString().split('T')[0];
+  document.getElementById('dataEntrada').value = todayStr;
+  document.getElementById('dataSaida').value = todayStr;
+
+  document.getElementById('dateDisplay').innerHTML =
+    now.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short' }).toUpperCase() +
+    '<br>' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+  load();
+  render();
+}
+
+// ─── STORAGE ─────────────────────────────────────────────
+function save() {
+  try { localStorage.setItem('zentrix_v2', JSON.stringify(lancamentos)); } catch(e) {}
+}
+
+function load() {
+  try {
+    const d = localStorage.getItem('zentrix_v2');
+    if (d) lancamentos = JSON.parse(d);
+  } catch(e) { lancamentos = []; }
+}
+
+// ─── TABS ─────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const tabs = ['dashboard','lancar','historico'];
+    t.classList.toggle('active', tabs[i] === name);
+  });
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'dashboard' || name === 'historico') render();
+}
+
+// ─── MONTH NAV ────────────────────────────────────────────
+function changeMonth(dir) {
+  currentMonth += dir;
+  if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+  if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+  render();
+}
+
+function getMonthLabel() {
+  return new Date(currentYear, currentMonth, 1)
+    .toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
+    .replace(/^\w/, c => c.toUpperCase());
+}
+
+// ─── HELPERS ─────────────────────────────────────────────
+function fmt(v) {
+  return 'R$ ' + Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+}
+
+function isCurrentMonth(dateStr) {
+  const d = new Date(dateStr + 'T12:00:00');
+  return d.getFullYear() === currentYear && d.getMonth() === currentMonth;
+}
+
+function isToday(dateStr) {
+  const now = new Date();
+  const d = new Date(dateStr + 'T12:00:00');
+  return d.getDate() === now.getDate() && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+}
+
+// ─── ADD ─────────────────────────────────────────────────
+function addEntrada() {
+  const desc = document.getElementById('descEntrada').value.trim();
+  const valor = parseFloat(document.getElementById('valorEntrada').value);
+  const tipo = document.getElementById('tipoEntrada').value;
+  const data = document.getElementById('dataEntrada').value;
+
+  if (!desc || isNaN(valor) || valor <= 0 || !data) {
+    alert('Preencha descrição, valor e data!'); return;
+  }
+
+  lancamentos.unshift({ id: Date.now(), tipo, desc, valor, data, categoria: 'entrada' });
+  save();
+
+  document.getElementById('descEntrada').value = '';
+  document.getElementById('valorEntrada').value = '';
+
+  render();
+  switchTab('dashboard');
+}
+
+function addSaida() {
+  const desc = document.getElementById('descSaida').value.trim();
+  const valor = parseFloat(document.getElementById('valorSaida').value);
+  const data = document.getElementById('dataSaida').value;
+
+  if (!desc || isNaN(valor) || valor <= 0 || !data) {
+    alert('Preencha descrição, valor e data!'); return;
+  }
+
+  lancamentos.unshift({ id: Date.now(), tipo: 'saida', desc, valor, data, categoria: 'saida' });
+  save();
+
+  document.getElementById('descSaida').value = '';
+  document.getElementById('valorSaida').value = '';
+
+  render();
+  switchTab('dashboard');
+}
+
+function deleteLancamento(id) {
+  lancamentos = lancamentos.filter(l => l.id !== id);
+  save(); render();
+}
+
+// ─── RENDER ───────────────────────────────────────────────
+function render() {
+  const label = getMonthLabel();
+  document.getElementById('monthLabel').textContent = label;
+  const lh = document.getElementById('monthLabelH');
+  if (lh) lh.textContent = label;
+
+  const mes = lancamentos.filter(l => isCurrentMonth(l.data));
+  const entradas = mes.filter(l => l.categoria === 'entrada');
+  const saidas = mes.filter(l => l.categoria === 'saida');
+
+  const totalFat = entradas.reduce((s, l) => s + l.valor, 0);
+  const totalSai = saidas.reduce((s, l) => s + l.valor, 0);
+  const lucroBruto = totalFat * MARGEM;
+  const lucroLiq = lucroBruto - CUSTO_FIXO;
+  const servicos = entradas.filter(l => l.tipo === 'manutencao').length;
+  const ticketMed = servicos > 0 ? totalFat / entradas.length : 0;
+
+  // Hoje
+  const hoje = lancamentos.filter(l => l.categoria === 'entrada' && isToday(l.data));
+  const fatHoje = hoje.reduce((s,l) => s + l.valor, 0);
+
+  // Progress
+  const pct = Math.min((totalFat / META) * 100, 100);
+  document.getElementById('fatAtual').textContent = fmt(totalFat);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = pct.toFixed(1) + '% da meta';
+  document.getElementById('progressFalta').textContent = totalFat >= META ? '✅ Meta batida!' : 'Falta ' + fmt(META - totalFat);
+
+  // Stats
+  document.getElementById('lucroBruto').textContent = fmt(lucroBruto);
+  const llEl = document.getElementById('lucroLiq');
+  llEl.textContent = fmt(lucroLiq);
+  llEl.className = 'stat-value ' + (lucroLiq >= 0 ? 'green' : 'red');
+
+  document.getElementById('fatHoje').textContent = fmt(fatHoje);
+  const hojeStatus = document.getElementById('hojeStatus');
+  if (fatHoje >= 770) { hojeStatus.textContent = '✅ Meta batida'; hojeStatus.style.color = 'var(--accent)'; }
+  else if (fatHoje > 0) { hojeStatus.textContent = '⚡ Falta ' + fmt(770 - fatHoje); hojeStatus.style.color = 'var(--accent2)'; }
+  else { hojeStatus.textContent = 'Meta: R$ 770'; hojeStatus.style.color = 'var(--muted)'; }
+
+  document.getElementById('totalEntradas').textContent = fmt(totalFat);
+  document.getElementById('totalSaidas').textContent = fmt(totalSai);
+  document.getElementById('totalServicos').textContent = servicos;
+  document.getElementById('ticketMedio').textContent = fmt(ticketMed);
+
+  // Alert
+  const alertEl = document.getElementById('alertCard');
+  const diasPassados = new Date().getDate();
+  const metaParcial = (META / 26) * diasPassados;
+  let alertHtml = '';
+  if (totalFat >= metaParcial * 1.1) {
+    alertHtml = `<div class="alert-card ok"><div class="alert-icon">🚀</div><div class="alert-text"><strong>Acima da meta!</strong>Você está ${fmt(totalFat - metaParcial)} acima do esperado para hoje.</div></div>`;
+  } else if (totalFat >= metaParcial * 0.8) {
+    alertHtml = `<div class="alert-card warn"><div class="alert-icon">⚡</div><div class="alert-text"><strong>No caminho certo</strong>Falta ${fmt(META - totalFat)} para bater os R$20k este mês.</div></div>`;
+  } else {
+    alertHtml = `<div class="alert-card bad"><div class="alert-icon">🔴</div><div class="alert-text"><strong>Abaixo da meta</strong>Você precisa de ${fmt(770)} por dia para recuperar o mês.</div></div>`;
+  }
+  alertEl.innerHTML = alertHtml;
+
+  // Week strip
+  renderWeek(lancamentos);
+
+  // Histórico
+  renderHistorico(mes);
+}
+
+function renderWeek(all) {
+  const strip = document.getElementById('weekStrip');
+  if (!strip) return;
+  const days = ['D','S','T','Q','Q','S','S'];
+  const now = new Date();
+  const startOfWeek = new Date(now);
+  startOfWeek.setDate(now.getDate() - now.getDay());
+
+  let html = '';
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(startOfWeek);
+    d.setDate(startOfWeek.getDate() + i);
+    const dStr = d.toISOString().split('T')[0];
+    const dayTotal = all.filter(l => l.data === dStr && l.categoria === 'entrada').reduce((s,l)=>s+l.valor,0);
+    const isT = i === now.getDay();
+    const hasData = dayTotal > 0;
+    html += `<div class="day-dot ${isT?'today':''} ${hasData?'has-data':''}">
+      <span class="d-name">${days[i]}</span>
+      <span class="d-val" style="color:${hasData?'var(--accent)':'var(--muted)'}">${hasData ? 'R$'+(dayTotal>=1000?(dayTotal/1000).toFixed(1)+'k':dayTotal) : '—'}</span>
+    </div>`;
+  }
+  strip.innerHTML = html;
+}
+
+function renderHistorico(mes) {
+  const list = document.getElementById('historicoList');
+  if (!list) return;
+  if (mes.length === 0) {
+    list.innerHTML = '<div class="empty-state">Nenhum lançamento neste mês.<br>Vá em "Lançar" para começar.</div>';
+    return;
+  }
+
+  const sorted = [...mes].sort((a,b) => new Date(b.data) - new Date(a.data));
+  const badgeMap = { manutencao: 'badge-manutencao', acessorio: 'badge-acessorio', saida: 'badge-saida', outro: 'badge-outro' };
+  const labelMap = { manutencao: 'Manutenção', acessorio: 'Acessório', saida: 'Saída', outro: 'Outro' };
+
+  list.innerHTML = sorted.map(l => `
+    <div class="historico-item">
+      <div class="historico-info">
+        <span class="tipo-badge ${badgeMap[l.tipo] || 'badge-outro'}">${labelMap[l.tipo] || l.tipo}</span>
+        <div class="historico-desc">${l.desc}</div>
+        <div class="historico-meta">${new Date(l.data+'T12:00:00').toLocaleDateString('pt-BR')}</div>
+      </div>
+      <div class="historico-valor ${l.categoria}">${l.categoria === 'entrada' ? '+' : '-'}${fmt(l.valor)}</div>
+      <button class="btn-del" onclick="deleteLancamento(${l.id})">×</button>
+    </div>
+  `).join('');
+}
+
+init();
+</script>
+</body>
+</html>
